@@ -1,7 +1,7 @@
 [project]
-name = "ds-rpc-01"
+name = "role_based_aichatbot"
 version = "0.1.0"
-description = "Starter project for the RPC-01: Internal Chatbot with Role Based Access Control"
+description = "AI Chatbot with Role Based Access Control"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [

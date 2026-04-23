@@ -78,49 +78,7 @@ An AI chatbot that uses Retrieval Augmented Generation (RAG) and Role-Based Acce
 
 The system follows a modular architecture consisting of a frontend interface, a backend orchestration layer, a vectorized data store, and a local LLM engine.
 
-```mermaid
-flowchart TB
-    subgraph Client ["Client Layer (Frontend)"]
-        UI["Streamlit UI (frontend.py)"]
-    end
-
-    subgraph API ["Orchestration Layer (Backend)"]
-        FastAPI["FastAPI (main.py)"]
-        Auth["Basic Auth & RBAC Logic"]
-    end
-
-    subgraph Data ["Data & Storage Layer"]
-        subgraph Processing ["Ingestion Pipeline"]
-            Loader["Document Loader"]
-            Splitter["Recursive Text Splitter"]
-            Embedder["SentenceTransformers (MiniLM)"]
-        end
-        
-        Files[("Markdown/CSV Data (resources/data/)")]
-        Chroma[("ChromaDB Vector Store")]
-    end
-
-    subgraph Model ["Inference Layer"]
-        Ollama["Ollama Engine"]
-        LLM["LLaMA 3 Model"]
-    end
-
-    %% Ingestion Flow
-    Files -.-> Loader
-    Loader -.-> Splitter
-    Splitter -.-> Embedder
-    Embedder -.-> Chroma
-
-    %% Chat Flow
-    UI <--> FastAPI
-    FastAPI --> Auth
-    Auth --> Chroma
-    Chroma -- "Role-Filtered Context" --> FastAPI
-    FastAPI -- "Context + Prompt" --> Ollama
-    Ollama --> LLM
-    LLM -- "Generated Answer" --> Ollama
-    Ollama --> FastAPI
-```
+![Project Architecture](others/graph.png)
 
 ### Component Breakdown
 

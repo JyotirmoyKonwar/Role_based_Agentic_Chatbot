@@ -1,7 +1,7 @@
 """
 main.py
 --------
-FastAPI backend for a RAG-based role-based access chatbot at FinSolve Technologies.
+FastAPI backend for a RAG-based role-based access chatbot.
 
 Features:
 - User authentication with role-based access
@@ -9,7 +9,6 @@ Features:
 - Dynamic prompt generation for LLaMA3 via Ollama
 - Returns friendly, context-aware answers based on role
 
-Company: FinSolve Technologies
 """
 
 from typing import Dict
@@ -19,15 +18,9 @@ from langchain_community.vectorstores import Chroma
 from langchain_community.embeddings import SentenceTransformerEmbeddings
 import requests
 
-# -----------------------------
-# Initialize FastAPI app
-# -----------------------------
 app = FastAPI()
 security = HTTPBasic()
 
-# -----------------------------
-# Load Vector Database
-# -----------------------------
 embedding_function = SentenceTransformerEmbeddings(model_name="all-MiniLM-L6-v2")
 vectordb = Chroma(
     persist_directory="chroma_db",
@@ -35,9 +28,6 @@ vectordb = Chroma(
     collection_name="company_docs"
 )
 
-# -----------------------------
-# Dummy Users Database
-# -----------------------------
 users_db: Dict[str, Dict[str, str]] = {
     "Tony": {"password": "password123", "role": "engineering"},
     "Bruce": {"password": "securepass", "role": "marketing"},
@@ -49,9 +39,6 @@ users_db: Dict[str, Dict[str, str]] = {
     "Bob": {"password": "employeepass", "role": "employee"}
 }
 
-# -----------------------------
-# Helper: Authentication
-# -----------------------------
 def authenticate(credentials: HTTPBasicCredentials = Depends(security)):
     username = credentials.username
     password = credentials.password
@@ -60,9 +47,6 @@ def authenticate(credentials: HTTPBasicCredentials = Depends(security)):
         raise HTTPException(status_code=401, detail="Invalid credentials")
     return {"username": username, "role": user["role"]}
 
-# -----------------------------
-# Endpoints
-# -----------------------------
 
 @app.get("/login")
 def login(user=Depends(authenticate)):
@@ -94,11 +78,7 @@ async def chat(request: Request):
         message = data["message"]
         user_role = user["role"].lower()
 
-        # -----------------------------
-        # Role-based retrieval
-        # -----------------------------
         if "c-levelexecutives" in user_role:
-            # C-Level has broad access
             docs = vectordb.similarity_search(message, k=3)
             if not docs:
                 docs = vectordb.similarity_search(
@@ -106,21 +86,15 @@ async def chat(request: Request):
                     filter={"role": {"$in": ["engineering", "hr", "finance", "marketing", "general"]}}
                 )
         elif "employee" in user_role:
-            # Employee gets only general category
             docs = vectordb.similarity_search(message, k=3, filter={"category": "general"})
         else:
-            # Other roles limited to their department
             docs = vectordb.similarity_search(message, k=3, filter={"role": user["role"]})
 
         if not docs:
             return {"response": f"No relevant data found for your role: {user['role']}"}
-
-        # -----------------------------
-        # Build context & prompt
-        # -----------------------------
         context = "\n\n".join([doc.page_content for doc in docs])
         prompt = f"""
-You are an AI assistant at FinSolve Technologies. The user has the role: {user['role']}.
+You are an AI assistant at a company. The user has the role: {user['role']}.
 Use the context below to answer their question in a friendly, clear, conversational style,
 like you're explaining it to a colleague. Summarize naturally — avoid just bullet points.
 
@@ -131,10 +105,6 @@ Question: {message}
 
 Answer:
 """
-
-        # -----------------------------
-        # Send to Ollama LLaMA3
-        # -----------------------------
         ollama_payload = {
             "model": "llama3",
             "prompt": prompt,
