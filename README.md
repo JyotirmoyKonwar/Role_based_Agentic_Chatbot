@@ -1,27 +1,21 @@
-# 🤖 FinSolve Role-Based Chatbot
+# Agentic Role-Based Chatbot
 
 A secure, intelligent chatbot powered by **LLMs + Vector Search (RAG)** — with **role-based access control (RBAC)** for Finance, HR, Engineering, Marketing, Employees, and C-Level Executives.
 
 ---
 
-## 🧩 Problem Background
+## About the Project
 
-**FinSolve Technologies**,  a leading FinTech company, was experiencing communication delays and fragmented document access across teams like Finance, HR, Marketing, Engineering, and C-Level Executives. These issues led to slower decision-making and operational inefficiencies, as teams lacked a centralized, secure way to access internal knowledge specific to their roles.
+An AI chatbot that uses Retrieval Augmented Generation (RAG) and Role-Based Access Control (RBAC). It ensures that every user receives accurate, secure, and role-relevant information instantly.
 
----
-
-## 🧠 Solution Overview
-To address this issue, an internal AI chatbot was developed using Retrieval Augmented Generation (RAG) and Role-Based Access Control (RBAC). It ensures that every user receives accurate, secure, and role-relevant information instantly.
-
-This chatbot solves FinSolve's data access problem using:
-- 🧠 **RAG (Retrieval-Augmented Generation)** via LLaMA 3 (Ollama)
-- 🔐 **Role-Based Filtering** at the vector search level
-- ⚡ **FastAPI + Streamlit** for interactive chat and login
-- 🧾 **Documents** stored per department with metadata
+- **RAG (Retrieval-Augmented Generation)** via LLaMA 3 (Ollama)
+- **Role-Based Filtering** at the vector search level
+- **FastAPI + Streamlit** for interactive chat and login
+- **Documents** stored per department with metadata
 
 ---
 
-## 👥 Role-Based Access Control (RBAC)
+## Role-Based Access Control (RBAC)
 
 | Role               | Permissions                                                                 |
 |--------------------|-----------------------------------------------------------------------------|
@@ -34,20 +28,19 @@ This chatbot solves FinSolve's data access problem using:
 
 ---
 
-## 🚀 Features
+## Features
 
-### 🔐 Secure Role-Based Search
+### Secure Role-Based Search
 - Each user sees **only** their permitted data
 - C-level users get **unfiltered** access
 
-### 💬 Interactive Chat Interface
+### Interactive Chat Interface
 - Built with **Streamlit**
 - Login panel with session persistence
 - Typing animation + Chat history
-- 👍👎 feedback buttons
 - Role access transparency shown in every response
 
-### 🔎 Context-Aware Retrieval
+### Context-Aware Retrieval
 - Vector DB powered by **Chroma**
 - Embeds `.md` files per department with metadata (`role`, `category`)
 - Queries run through vector similarity → LLM → Answer
@@ -55,7 +48,7 @@ This chatbot solves FinSolve's data access problem using:
 
 ---
 
-## 🛠 Tech Stack
+## Tech Stack
 
 | Layer         | Tool/Library             |
 |---------------|--------------------------|
@@ -68,7 +61,7 @@ This chatbot solves FinSolve's data access problem using:
 
 ---
 
-## 🧪 Sample Users & Roles
+## Sample Users & Roles
 
 | Username | Password     | Role              |
 |----------|--------------|-------------------|
@@ -81,43 +74,73 @@ This chatbot solves FinSolve's data access problem using:
 
 ---
 
-## 🚀 Project Architecture
+## Project Architecture
+
+The system follows a modular architecture consisting of a frontend interface, a backend orchestration layer, a vectorized data store, and a local LLM engine.
 
 ```mermaid
-flowchart TD
-    subgraph Frontend
-        ST[Streamlit UI<br><b>frontend.py</b>]
+flowchart TB
+    subgraph Client ["Client Layer (Frontend)"]
+        UI["Streamlit UI (frontend.py)"]
     end
 
-    subgraph Backend
-        API[FastAPI App<br><b>main.py</b>]
+    subgraph API ["Orchestration Layer (Backend)"]
+        FastAPI["FastAPI (main.py)"]
+        Auth["Basic Auth & RBAC Logic"]
     end
 
-    subgraph DB
-        CH[ChromaDB<br><b>chroma_db + chroma_store</b>]
+    subgraph Data ["Data & Storage Layer"]
+        subgraph Processing ["Ingestion Pipeline"]
+            Loader["Document Loader"]
+            Splitter["Recursive Text Splitter"]
+            Embedder["SentenceTransformers (MiniLM)"]
+        end
+        
+        Files[("Markdown/CSV Data (resources/data/)")]
+        Chroma[("ChromaDB Vector Store")]
     end
 
-    subgraph Model
-        LLM[LLaMA3 via Ollama]
+    subgraph Model ["Inference Layer"]
+        Ollama["Ollama Engine"]
+        LLM["LLaMA 3 Model"]
     end
 
-    subgraph Data
-        Files[Markdown / Text Files<br><b>resources/data</b>]
-    end
+    %% Ingestion Flow
+    Files -.-> Loader
+    Loader -.-> Splitter
+    Splitter -.-> Embedder
+    Embedder -.-> Chroma
 
-    ST --> API
-    API --> CH
-    API --> LLM
-    CH --> LLM
-    Files --> CH
-    LLM --> API
-    API --> ST
+    %% Chat Flow
+    UI <--> FastAPI
+    FastAPI --> Auth
+    Auth --> Chroma
+    Chroma -- "Role-Filtered Context" --> FastAPI
+    FastAPI -- "Context + Prompt" --> Ollama
+    Ollama --> LLM
+    LLM -- "Generated Answer" --> Ollama
+    Ollama --> FastAPI
 ```
 
-## 📁 Project Structure
+### Component Breakdown
+
+1.  **Frontend (Streamlit)**: Provides a chat-based user interface. It handles user sessions, authentication prompts, and displays the conversation history.
+2.  **Backend (FastAPI)**: The central hub that manages:
+    *   **User Authentication**: Validates credentials using HTTP Basic Auth.
+    *   **RBAC Logic**: Determines which data slices a user can access based on their assigned role.
+    *   **Prompt Engineering**: Combines retrieved context with user queries to form structured prompts for the LLM.
+3.  **Vector Database (ChromaDB)**: Stores document embeddings generated by `SentenceTransformers`. It enables fast semantic search and supports metadata-based filtering (e.g., `filter={"role": "engineering"}`).
+4.  **Inference Engine (Ollama)**: Runs the LLaMA 3 model locally. It receives prompts from the backend and returns generated natural language responses.
+5.  **Data Ingestion Pipeline**: A pre-processing script (`embed_documents.py`) that:
+    *   Loads documents from department-specific folders.
+    *   Chunks text for optimal embedding performance.
+    *   Enriches each chunk with role-based metadata.
+    *   Populates the vector database.
+
+## Project Structure
 
 ```
-DS-RPC-01/
+Role_Based_Agentic_Chatbot/
 ├── app/
 │   ├── __pycache__/
 │   ├── chroma_db/
@@ -134,7 +157,7 @@ DS-RPC-01/
 │       ├── hr/
 │       └── marketing/
 │
-├── venv/
+├── .venv/
 │
 ├── .gitignore
 ├── .python-version
@@ -144,7 +167,7 @@ DS-RPC-01/
 ```
 
 
-## ⚙️ Setup Instructions
+## Setup Instructions
 
 ### 1. Clone the repository
 
@@ -181,7 +204,7 @@ In a new terminal, start the LLaMA 3 model using Ollama:
 ```bash
 ollama run llama3
 ```
-📝 Keep this terminal open — it runs the local LLM engine.
+Keep this terminal open — it runs the local LLM engine.
 The first run will download the model (~3–4 GB).
 
 Go back to the backend terminal and start the FastAPI server:
@@ -190,7 +213,7 @@ Go back to the backend terminal and start the FastAPI server:
 uvicorn main:app --reload
 ```
 
-### 3. 💬 Frontend Setup (Streamlit UI)
+### 3. Frontend Setup (Streamlit UI)
 In another new terminal:
 
 ```bash
@@ -199,7 +222,7 @@ streamlit run frontend.py
 ```
 🔗 Visit: http://localhost:8501
 
-### 4. 📄 Embed Documents (Run Once Before Use)
+### 4. Embed Documents (Run Once Before Use)
 To embed documents into ChromaDB:
 
 ```bash
@@ -211,28 +234,28 @@ Loads documents from the data/ folder
 Generates embeddings using sentence-transformers
 Stores them in ChromaDB with role-based metadata
 
-✅ Once these steps are done, your role-based chatbot is fully set up and ready to use! 
+Once these steps are done, your role-based chatbot is fully set up and ready to use! 
 
 ---
 
-## 🔧 Extending & Customizing
+## Extending & Customizing
 
-✅ **Add new roles:**  
+**Add new roles:**  
 - Create a new folder in `resources/data/` named after the new department (e.g., `resources/data/legal/`).
 - Add your `.md` documents there.
 - Update user credentials and roles in your `main.py` or wherever your user-role DB/auth is managed.
 
-✅ **Add new document types:**  
+**Add new document types:**  
 - Extend the file parsing logic inside `app/embed_documents.py` to handle more than `.md` files (like `.pdf`, `.csv`, etc.).
 
-✅ **Change embedding model:**  
+**Change embedding model:**  
 - Inside `app/embed_documents.py`, change the line where you set:
   ```python
   EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
   ```
   to any other `sentence-transformers` model.
 
-✅ **Switch LLM:**  
+**Switching LLM:**  
 - Update the `model` name in your FastAPI code (`app/main.py`), where you send the prompt to Ollama:
   ```python
   response = ollama.chat(model="llama3", messages=...)
@@ -240,8 +263,4 @@ Stores them in ChromaDB with role-based metadata
   Replace `"llama3"` with another Ollama-supported model (like `"mistral"`, `"codellama"`, etc.).
 
 ---
-
-## 📝 License
-This project is for internal use at **FinSolve Technologies**.  
-All source code, models, and documentation are proprietary and confidential.
 
